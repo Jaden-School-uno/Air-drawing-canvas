@@ -66,135 +66,43 @@ def get_connector_points(center, button_pos, center_radius, button_radius, gap=8
 
     return (start_x, start_y), (end_x, end_y)
 
+# menu layout: name -> (offset from menu center, BGR color)
+MENU_CENTER_RADIUS = 20
+MENU_BUTTONS = {
+    "draw":  ((-70, -100), (255, 150, 0)),
+    "undo":  ((70, -100),  (200, 150, 255)),
+    "erase": ((130, 0),    (0, 0, 255)),
+    "size":  ((70, 100),   (0, 165, 255)),
+    "color": ((-70, 100),  (0, 255, 0)),
+    "clear": ((-130, 0),   (180, 180, 180)),
+}
+
 def draw_menu(frame, center, cursor):
     cx, cy = center
+    font = cv2.FONT_HERSHEY_SIMPLEX
 
-    # button positions
-    draw_pos = (cx - 70, cy - 100)
-    undo_pos = (cx + 70, cy - 100)
-    erase_pos = (cx + 130, cy)
-    size_pos = (cx + 70, cy + 100)
-    color_pos = (cx - 70, cy + 100)
-    clear_pos = (cx - 130, cy)
+    # black dot in the middle
+    cv2.circle(frame, center, MENU_CENTER_RADIUS, (0, 0, 0), -1)
 
-    # black dot
-    cv2.circle(frame, (cx, cy), 20, (0, 0, 0), -1)
+    positions = {}
+    for name, (offset, color) in MENU_BUTTONS.items():
+        pos = (cx + offset[0], cy + offset[1])
+        positions[name] = pos
 
-    center_radius = 20
+        # connector line from center to button edge
+        start, end = get_connector_points(center, pos, MENU_CENTER_RADIUS, button_radius)
+        cv2.line(frame, start, end, color, 3)
 
-    draw_start, draw_end = get_connector_points((cx, cy), draw_pos, center_radius, button_radius)
-    undo_start, undo_end = get_connector_points((cx, cy), undo_pos, center_radius, button_radius)
-    erase_start, erase_end = get_connector_points((cx, cy), erase_pos, center_radius, button_radius)
-    size_start, size_end = get_connector_points((cx, cy), size_pos, center_radius, button_radius)
-    color_start, color_end = get_connector_points((cx, cy), color_pos, center_radius, button_radius)
-    clear_start, clear_end = get_connector_points((cx, cy), clear_pos, center_radius, button_radius)
+        # filled when hovered, outline otherwise
+        hovering = cursor_inside_button(cursor, pos, button_radius)
+        cv2.circle(frame, pos, button_radius, color, -1 if hovering else 3)
 
-    # connector lines
-    cv2.line(frame, draw_start, draw_end, (255, 150, 0), 3)
-    cv2.line(frame, undo_start, undo_end, (200, 150, 255), 3)
-    cv2.line(frame, erase_start, erase_end, (0, 0, 255), 3)
-    cv2.line(frame, size_start, size_end, (0, 165, 255), 3)
-    cv2.line(frame, color_start, color_end, (0, 255, 0), 3)
-    cv2.line(frame, clear_start, clear_end, (180, 180, 180), 3)
+        # label centered on the button
+        (text_w, text_h), _ = cv2.getTextSize(name, font, 0.5, 2)
+        cv2.putText(frame, name, (pos[0] - text_w // 2, pos[1] + text_h // 2),
+                    font, 0.5, (255, 255, 255), 2)
 
-    # draw button
-    if cursor_inside_button(cursor, draw_pos, button_radius):
-        cv2.circle(frame, draw_pos, button_radius, (255, 150, 0), -1)
-    else:
-        cv2.circle(frame, draw_pos, button_radius, (255, 150, 0), 3)
-    cv2.putText(
-        frame,
-        "draw",
-        (draw_pos[0] - 22, draw_pos[1] + 6),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.5,
-        (255, 255, 255),
-        2
-    )
-
-    # undo button
-    if cursor_inside_button(cursor, undo_pos, button_radius):
-        cv2.circle(frame, undo_pos, button_radius, (200, 150, 255), -1)
-    else:
-        cv2.circle(frame, undo_pos, button_radius, (200, 150, 255), 3)
-    cv2.putText(
-        frame,
-        "undo",
-        (undo_pos[0] - 22, undo_pos[1] + 6),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.5,
-        (255, 255, 255),
-        2
-    )
-
-    # erase button
-    if cursor_inside_button(cursor, erase_pos, button_radius):
-        cv2.circle(frame, erase_pos, button_radius, (0, 0, 255), -1)
-    else:
-        cv2.circle(frame, erase_pos, button_radius, (0, 0, 255), 3)
-    cv2.putText(
-        frame,
-        "erase",
-        (erase_pos[0] - 24, erase_pos[1] + 6),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.5,
-        (255, 255, 255),
-        2
-    )
-
-    # size button
-    if cursor_inside_button(cursor, size_pos, button_radius):
-        cv2.circle(frame, size_pos, button_radius, (0, 165, 255), -1)
-    else:
-        cv2.circle(frame, size_pos, button_radius, (0, 165, 255), 3)
-    cv2.putText(
-        frame,
-        "size",
-        (size_pos[0] - 18, size_pos[1] + 6),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.5,
-        (255, 255, 255),
-        2
-    )
-
-    # color button
-    if cursor_inside_button(cursor, color_pos, button_radius):
-        cv2.circle(frame, color_pos, button_radius, (0, 255, 0), -1)
-    else:
-        cv2.circle(frame, color_pos, button_radius, (0, 255, 0), 3)
-    cv2.putText(
-        frame,
-        "color",
-        (color_pos[0] - 20, color_pos[1] + 6),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.5,
-        (255, 255, 255),
-        2
-    )
-
-    # clear button
-    if cursor_inside_button(cursor, clear_pos, button_radius):
-        cv2.circle(frame, clear_pos, button_radius, (180, 180, 180), -1)
-    else:
-        cv2.circle(frame, clear_pos, button_radius, (180, 180, 180), 3)
-    cv2.putText(
-        frame,
-        "clear",
-        (clear_pos[0] - 20, clear_pos[1] + 6),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.5,
-        (255, 255, 255),
-        2
-    )
-
-    return {
-        "draw": draw_pos,
-        "undo": undo_pos,
-        "erase": erase_pos,
-        "size": size_pos,
-        "color": color_pos,
-        "clear": clear_pos
-    }
+    return positions
 
 def draw_help(frame):
     height, width, _ = frame.shape
@@ -343,6 +251,18 @@ def clamp_menu_center(center, frame, margin_x, margin_y):
 
     return (x, y)
 
+def landmark_dist(a, b):
+    return ((a.x - b.x) ** 2 + (a.y - b.y) ** 2) ** 0.5
+
+# the peace sign must be held this many frames to toggle the menu, and must be
+# gone this many frames before it can toggle again (stops flicker double-toggles)
+PEACE_HOLD_FRAMES = 5
+PEACE_RELEASE_FRAMES = 8
+
+# thumb tip distance from the palm center, as a fraction of hand size;
+# below this the thumb counts as folded (raise if it misses, lower if it fires with thumb out)
+THUMB_FOLDED_MAX = 0.65
+
 # start of line line variables
 prev_x = None
 prev_y = None
@@ -350,7 +270,9 @@ prev_y = None
 # menu variables
 menu_open = False
 menu_center = None
-peace_active = False
+peace_frames = 0
+peace_gone_frames = 0
+peace_latched = False
 wait_for_release = False
 
 last_cursor = None
@@ -369,7 +291,7 @@ color_menu_center = None
 draw_color = (0, 0, 255)
 
 # app state variables
-mode = None
+mode = "draw"
 dragging_size = False
 
 # create canvas to draw on
@@ -385,6 +307,11 @@ canvas = np.zeros_like(frame)
 # loop that reads frames 1 by 1 and processes them
 while cap.isOpened():
     ret, frame = cap.read()
+
+    # dropped/failed frame: stop instead of crashing on None
+    if not ret:
+        print("Lost camera frame, exiting")
+        break
 
     # mirror the image/video
     frame = cv2.flip(frame, 1)
@@ -407,7 +334,6 @@ while cap.isOpened():
         hand = result.hand_landmarks[0]
 
         thumb_tip = hand[4]
-        thumb_mcp = hand[2]
 
         index_tip = hand[8]
         index_pip = hand[6]
@@ -422,16 +348,23 @@ while cap.isOpened():
         pinky_tip = hand[20]
         pinky_pip = hand[18]
 
-        # check which fingers are up
-        index_up = index_tip.y < index_pip.y
-        middle_up = middle_tip.y < middle_pip.y
-        ring_up = ring_tip.y < ring_pip.y
-        pinky_up = pinky_tip.y < pinky_pip.y
+        wrist = hand[0]
 
-        # check whether thumb is folded
-        thumb_tip_distance = ((thumb_tip.x - index_mcp.x) ** 2 + (thumb_tip.y - index_mcp.y) ** 2) ** 0.5
-        thumb_mcp_distance = ((thumb_mcp.x - index_mcp.x) ** 2 + (thumb_mcp.y - index_mcp.y) ** 2) ** 0.5
-        thumb_folded = thumb_tip_distance < thumb_mcp_distance
+        hand_size = landmark_dist(wrist, hand[9])  # wrist to middle knuckle
+
+        # a finger is "up" if its tip is farther from the wrist than its middle joint
+        # (works even when the hand is tilted, unlike comparing y values)
+        index_up = landmark_dist(wrist, index_tip) > landmark_dist(wrist, index_pip)
+        middle_up = landmark_dist(wrist, middle_tip) > landmark_dist(wrist, middle_pip)
+        ring_up = landmark_dist(wrist, ring_tip) > landmark_dist(wrist, ring_pip)
+        pinky_up = landmark_dist(wrist, pinky_tip) > landmark_dist(wrist, pinky_pip)
+
+        # thumb is folded when its tip sits close to the center of the palm
+        # (average of the wrist and the four finger knuckles), whatever the other fingers do
+        palm_x = sum(hand[i].x for i in (0, 5, 9, 13, 17)) / 5
+        palm_y = sum(hand[i].y for i in (0, 5, 9, 13, 17)) / 5
+        thumb_palm_dist = (((thumb_tip.x - palm_x) ** 2 + (thumb_tip.y - palm_y) ** 2) ** 0.5) / hand_size
+        thumb_folded = thumb_palm_dist < THUMB_FOLDED_MAX
 
         # calculate distance between index and thumb
         dx = index_tip.x - thumb_tip.x
@@ -455,8 +388,21 @@ while cap.isOpened():
         # define peace sign
         peace_sign = (index_up and middle_up and not ring_up and not pinky_up and thumb_folded)
 
-        # menu toggle
-        if peace_sign and not peace_active:
+        # menu toggle: hold the peace sign briefly, release it fully to toggle again
+        if peace_sign:
+            peace_gone_frames = 0
+            if not peace_latched:
+                peace_frames += 1
+        else:
+            peace_frames = max(0, peace_frames - 1)
+            peace_gone_frames += 1
+            if peace_gone_frames >= PEACE_RELEASE_FRAMES:
+                peace_latched = False
+
+        if peace_frames >= PEACE_HOLD_FRAMES and not peace_latched:
+            peace_latched = True
+            peace_frames = 0
+
             if size_menu_open and not dragging_size:
                 size_menu_open = False
                 size_menu_center = None
@@ -469,11 +415,6 @@ while cap.isOpened():
                 menu_open = not menu_open
                 if menu_open:
                     menu_center = clamp_menu_center((x, y), frame, 165, 140)
-
-            peace_active = True
-
-        elif not peace_sign:
-            peace_active = False
 
         # draw menu
         buttons = {}
@@ -600,12 +541,17 @@ while cap.isOpened():
 
         # reset gesture states
         pinch_active = False
-        peace_active = False
+        peace_frames = 0
+        peace_gone_frames = 0
+        peace_latched = False
 
         # prevent drawing until a fresh pinch
         wait_for_release = True
 
-    display_frame = cv2.add(frame, canvas)
+    # overlay strokes with a mask so colors stay true (cv2.add washes them out)
+    stroke_mask = canvas.any(axis=2)
+    display_frame = frame.copy()
+    display_frame[stroke_mask] = canvas[stroke_mask]
 
     draw_help(display_frame)
     draw_status(display_frame, mode, brush_size, draw_color)
