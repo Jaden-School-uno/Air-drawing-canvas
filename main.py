@@ -342,13 +342,13 @@ def draw_help(frame, background_mode):
     font = cv2.FONT_HERSHEY_SIMPLEX
     color = (30, 30, 30) if background_mode == "Whiteboard" else (255, 255, 255)
 
-    cv2.putText(frame, "V  Open/Close Menu",
+    cv2.putText(frame, "Peace Sign: Open/Close Menu",
                 (20, height - 70), font, 0.5, color, 1)
 
-    cv2.putText(frame, "Pinch to Select",
+    cv2.putText(frame, "Pinch: Draw / Erase / Select",
                 (20, height - 45), font, 0.5, color, 1)
 
-    cv2.putText(frame, "S Save | B Background | Q Quit",
+    cv2.putText(frame, "S: Save | B: Background | Q: Quit",
                 (20, height - 20), font, 0.5, color, 1)
 
 
